@@ -725,10 +725,10 @@ private fun <T> SlimNavigationBarContent(
                 icon = {
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.label,
+                        contentDescription = null,
                     )
                 },
-                label = null,
+                label = { Text(item.label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                 iconPosition =
                     if (isCompact) {
                         NavigationItemIconPosition.Top

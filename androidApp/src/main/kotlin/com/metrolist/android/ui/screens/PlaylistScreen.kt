@@ -103,7 +103,7 @@ import com.metrolist.shared.generated.resources.edit_playlist_cover_note
 import com.metrolist.shared.generated.resources.edit_playlist_cover_note_wait
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.error_unknown
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.muzziq_logo
 import com.metrolist.shared.generated.resources.more
 import com.metrolist.shared.generated.resources.ok
 import com.metrolist.shared.generated.resources.playlist_cover_update_failed
@@ -965,7 +965,7 @@ fun PlaylistScreen(
                                 )
                             } else {
                                 Image(
-                                    painterResource(Res.drawable.logo),
+                                    painterResource(Res.drawable.muzziq_logo),
                                     contentDescription = null,
                                     modifier =
                                         Modifier

@@ -260,7 +260,7 @@
     <string name="open_github_profile">GitHub</string>
     <string name="sponsor_developer">Soutenir</string>
     <string name="credits_license_name">Licence</string>
-    <string name="credits_license_desc">Metrolist est distribué sous licence GPL-3.0</string>
+    <string name="credits_license_desc">MuzziQ est basé sur Metrolist et distribué sous licence GPL-3.0</string>
     <string name="devmode_already_active" translatable="true">Mode développeur déjà actif</string>
     <string name="discord_enable_rich_presence">Discord Rich Presence</string>
     <string name="discord_listen_to_metrolist">Écoute Metrolist</string>
@@ -304,7 +304,7 @@
     <string name="settings_open_supported_links_title">Ouvrir les liens compatibles</string>
     <string name="settings_updates_title">Mises à jour</string>
     <string name="settings_updates_available_description">Une nouvelle mise à jour de Metrolist est disponible</string>
-    <string name="settings_about_title">À propos de Metrolist</string>
+    <string name="settings_about_title">À propos de MuzziQ</string>
     <string name="settings_search_placeholder">Rechercher dans les paramètres</string>
     <string name="settings_search_no_results">Aucun paramètre ne correspond à la recherche</string>
     <string name="settings_search_no_results_desc">Aucun résultat pour %1$s</string>
@@ -658,7 +658,7 @@
     <string name="device_connect_device_type_and_model">%1$s · %2$s</string>
     <string name="device_connect_picker_title">Connecter un appareil</string>
     <string name="device_connect_available">Disponible</string>
-    <string name="side_menu_welcome">Bienvenue sur Metrolist</string>
+    <string name="side_menu_welcome">Bienvenue sur MuzziQ</string>
     <string name="action_cannot_be_undone">Cette action est irréversible.</string>
     <string name="add">Ajouter</string>
     <string name="add_a_song">Ajouter un titre</string>
@@ -2608,4 +2608,37 @@
     <string name="listen_together_custom_server_name">Serveur personnalisé</string>
     <string name="listen_together_custom_server_maintainer">Utilisateur</string>
     <string name="learn_more">En savoir plus</string>
+    <string name="add_to_library">Ajouter à la bibliothèque</string>
+    <string name="support_prompt_title">L’application vous plaît ?</string>
+    <string name="support_prompt_message">Soutenez les développeurs de Metrolist, le projet à l’origine de MuzziQ. Touchez un nom pour ouvrir sa page de soutien.</string>
+    <string name="support_prompt_never_show">Ne plus afficher</string>
+    <string name="matugen_colors">Couleurs Matugen</string>
+    <string name="matugen_colors_description">Utilise la palette du fond d’écran enregistrée par Matugen dans ~/.config/metrolist/matugen.properties.</string>
+    <string name="updates_nightly_builds">Versions de développement</string>
+    <string name="updates_nightly_builds_desc">Recevez une nouvelle version après chaque modification. Ces versions peuvent être instables.</string>
+    <string name="lyrics_romanization_larger_text">Texte agrandi</string>
+    <string name="lyrics_romanization_larger_text_description">Choisissez d’agrandir les paroles originales ou leur romanisation lorsque les deux sont affichées.</string>
+    <string name="search_episodes">Rechercher des épisodes</string>
+    <string name="playlist_lock">Verrouiller</string>
+    <plurals name="days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <string name="duration_two_units">%1$s et %2$s</string>
+    <string name="duration_three_units">%1$s, %2$s et %3$s</string>
+    <string name="sync_playlist">Synchroniser la playlist</string>
+    <string name="auto_download_saved_collections">Télécharger automatiquement les albums et playlists enregistrés</string>
+    <string name="cast_stream_port_unavailable">Impossible d’ouvrir le port TCP 57643 pour la diffusion. Vérifiez la connexion et que le port est disponible.</string>
+    <string name="cast_stream_unreachable">L’enceinte n’a pas demandé le flux audio. Vérifiez que les deux appareils sont sur le même réseau et que le pare-feu autorise le port TCP 57643 depuis l’enceinte.</string>
+    <string name="account_downloading_nightly_update">Téléchargement de la version de développement</string>
+    <string name="account_nightly_update_available">Nouvelle version de développement disponible</string>
+    <string name="spotify_import_create_new_local_playlist">Créer une playlist locale</string>
+    <string name="switch_to_video">Passer à la vidéo</string>
+    <string name="lastfm_session_expired_title">Session Last.fm expirée</string>
+    <string name="lastfm_session_expired">Se reconnecter à Last.fm</string>
+    <string name="lastfm_session_expired_description">Votre session Last.fm a expiré. Les écoutes seront envoyées après votre reconnexion.</string>
+    <string name="window_title_now_playing">%1$s • %2$s</string>
+    <string name="desktop_tray_toggle_on_click_desc_mac">Un clic droit sur l’icône dans la barre des menus ouvre ou ferme la fenêtre MuzziQ.</string>
+    <string name="tray_hide_miniplayer">Masquer le mini-lecteur</string>
+    <string name="desktop_omarchy_unsupported">MuzziQ ne fonctionne pas sur Omarchy. Utilisez une autre distribution Linux, Windows 10 ou ultérieur, ou macOS.</string>
 </resources>

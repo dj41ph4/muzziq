@@ -193,6 +193,13 @@ java {
 
 val sentryAuthToken = providers.environmentVariable("SENTRY_AUTH_TOKEN").filter(String::isNotBlank)
 val appVersion = providers.gradleProperty("appVersion").get()
+val muzziqReleaseVersion = providers.gradleProperty("muzziqVersionName").orNull
+val muzziqReleaseCode = providers.gradleProperty("muzziqVersionCode").orNull?.toIntOrNull()
+if (muzziqReleaseVersion != null || muzziqReleaseCode != null) {
+    require(muzziqReleaseVersion?.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+")) == true && muzziqReleaseCode != null && muzziqReleaseCode > 527) {
+        "A MuzziQ update needs a semantic version and a versionCode higher than 527."
+    }
+}
 val bundledLanguageTags =
     rootProject
         .file("shared/src/commonMain/composeResources")
@@ -252,17 +259,17 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = if (muzziqReleaseVersion != null) "com.muzziq.mobile" else "com.muzziq.mobile.fork"
         minSdk = 24
         targetSdk = 37
-        versionCode = 155
-        versionName = appVersion
+        versionCode = muzziqReleaseCode ?: 155
+        versionName = muzziqReleaseVersion ?: appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("Boolean", "UPDATER_ENABLED", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -294,7 +301,7 @@ android {
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"
             optimization.keepRules { ignoreFrom("com.materialkolor:material-kolor-android:5.0.1") }
-            manifestPlaceholders["appLabel"] = "Metrolist"
+            manifestPlaceholders["appLabel"] = "MuzziQ"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -317,7 +324,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
+            manifestPlaceholders["appLabel"] = "MuzziQ Debug"
         }
     }
 

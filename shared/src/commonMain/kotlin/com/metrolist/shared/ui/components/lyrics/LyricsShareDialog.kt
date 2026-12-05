@@ -70,7 +70,7 @@ import com.metrolist.shared.generated.resources.blurred_artwork
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.customize_colors
 import com.metrolist.shared.generated.resources.gradient
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.muzziq_logo
 import com.metrolist.shared.generated.resources.lyrics_share_artwork_failed
 import com.metrolist.shared.generated.resources.lyrics_share_auto_fit
 import com.metrolist.shared.generated.resources.lyrics_share_color
@@ -174,7 +174,7 @@ fun LyricsShareDialog(
     }
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val renderMutex = remember { Mutex() }
-    val logo = painterResource(Res.drawable.logo)
+    val logo = painterResource(Res.drawable.muzziq_logo)
     val appName = stringResource(Res.string.app_name)
     val direction = LocalLayoutDirection.current
     var bitmap by remember(text, style, artwork) { mutableStateOf<ImageBitmap?>(null) }

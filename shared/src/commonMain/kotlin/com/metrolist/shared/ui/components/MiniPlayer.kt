@@ -9,6 +9,7 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -107,6 +108,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
+
+private val trackChangeEasing = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -446,27 +449,34 @@ fun MiniPlayer(
 
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    Column(
+                    AnimatedContent(
+                        targetState = song,
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = song.title,
-                            color = contentColor,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = marqueeModifier,
-                        )
-                        Text(
-                            text = song.artists.joinToString { it.displayName }.takeIf { it.isNotBlank() } ?: "",
-                            color = secondaryContentColor,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = marqueeModifier,
-                        )
+                        contentKey = { it.id },
+                        transitionSpec = {
+                            fadeIn(tween(160, easing = trackChangeEasing)) togetherWith fadeOut(tween(120, easing = trackChangeEasing))
+                        },
+                        label = "mini-player-track",
+                    ) { track ->
+                        Column(verticalArrangement = Arrangement.Center) {
+                            Text(
+                                text = track.title,
+                                color = contentColor,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = marqueeModifier,
+                            )
+                            Text(
+                                text = track.artists.joinToString { it.displayName },
+                                color = secondaryContentColor,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = marqueeModifier,
+                            )
+                        }
                     }
 
                     Row(

@@ -30,7 +30,7 @@ import com.metrolist.shared.generated.resources.delete
 import com.metrolist.shared.generated.resources.delete_playlist_question
 import com.metrolist.shared.generated.resources.description
 import com.metrolist.shared.generated.resources.edit_playlist
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.muzziq_logo
 import com.metrolist.shared.generated.resources.playlist_cover_update_failed
 import com.metrolist.shared.generated.resources.playlist_name
 import com.metrolist.shared.generated.resources.playlist_update_failed
@@ -198,8 +198,8 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
                                 model =
                                     editor.coverBytes ?: if (editor.removeCover) null else playlist.customThumbnail ?: playlist.thumbnail,
                                 contentDescription = null,
-                                fallback = painterResource(Res.drawable.logo),
-                                error = painterResource(Res.drawable.logo),
+                                fallback = painterResource(Res.drawable.muzziq_logo),
+                                error = painterResource(Res.drawable.muzziq_logo),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)),
                             )

@@ -1,17 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:height="108dp"
     android:width="108dp"
-    android:viewportWidth="30.0"
-    android:viewportHeight="32.0">
-    <group
-        android:scaleX="0.47"
-        android:scaleY="0.5"
-        android:translateX="7.8"
-        android:translateY="8.0">
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M9.5,15.5L3.707,21.293C3.317,21.684 3.317,22.317 3.707,22.707L9.293,28.293C9.683,28.684 10.317,28.684 10.707,28.293L16.707,22.293C16.895,22.105 17,21.851 17,21.586V4.468C17,3.578 18.074,3.132 18.705,3.759L28,13"
-            android:strokeColor="#FF000000"
-            android:strokeWidth="5.0" />
-    </group>
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple note stylisée, couleur de marque MuzziQ (#FFFFFFFF) — pas un asset copié. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,24 C40,24 29,35 29,49 C29,63 40,74 54,74 C63,74 71,68 74,60 L74,84 C74,89 78,93 83,93 C88,93 92,89 92,84 L92,30 C92,26 89,24 85,24 L54,24 Z M54,66 C44,66 37,58.5 37,49 C37,39.5 44,32 54,32 C64,32 71,39.5 71,49 C71,58.5 64,66 54,66 Z" />
 </vector>

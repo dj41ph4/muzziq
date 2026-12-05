@@ -218,6 +218,8 @@ import kotlin.reflect.KProperty0
 import kotlin.uuid.Uuid
 import com.russhwolf.settings.Settings as KmpSettings
 
+const val DefaultAppLanguageTag = "fr"
+
 class Settings(
     private val settings: KmpSettings,
 ) {
@@ -290,7 +292,7 @@ class Settings(
     var accountThumbnail by preference("")
     var spotifySession by preference("")
 
-    private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
+    private var storedAppLanguage by preference(AppLanguageKey, DefaultAppLanguageTag)
     var appLanguage: String
         get() = canonicalAppLanguageTag(storedAppLanguage)
         set(value) {
@@ -313,10 +315,10 @@ class Settings(
     var knownUploadIdsJson by preference(KnownUploadIdsJsonKey, "")
     var hasNewUploads by preference(HasNewUploadsKey, false)
 
-    var materialYouEnabled by preference(true)
+    var materialYouEnabled by preference(false)
     var uiEnhancements by preference(true)
     var dynamicTheme by preference(true)
-    var themeMode by preference(ThemeMode.AUTO)
+    var themeMode by preference(ThemeMode.DARK)
     var autoPureBlack by preference(AutoPureBlackKey, false)
     var selectedThemeColor by preference(0L)
     var themePaletteStyle by preference(ThemePaletteStyle.TONAL_SPOT)
@@ -391,7 +393,7 @@ class Settings(
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
     var playerType by preference(PlayerType.MODERN)
-    var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
+    var miniPlayerType by preference(MiniPlayerType.VINTAGE)
     var useRoundedRectPlayButton by preference(false)
     var cropAlbumArt by preference(true)
     var swapPlayerControls by preference(false)

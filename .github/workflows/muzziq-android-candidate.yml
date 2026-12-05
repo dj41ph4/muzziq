@@ -1,0 +1,90 @@
+name: MuzziQ Android signé
+
+on:
+  push:
+    branches:
+      - codex/muzziq-android-fork
+
+permissions:
+  contents: read
+
+env:
+  MUZZIQ_VERSION_NAME: 0.6.0
+  MUZZIQ_VERSION_CODE: '600'
+  MUZZIQ_CERT_SHA256: '88ec650340db42e8a128a0294fbbdae2b38dded15c55daf9c564ec6ba664581f'
+
+jobs:
+  build:
+    if: github.repository == 'dj41ph4/muzziq'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v3
+      - name: Installer le SDK du fork
+        run: sdkmanager 'platforms;android-37.1' 'ndk;30.0.16248370' 'cmake;4.1.2'
+      - name: Construire sans clé de signature
+        run: |
+          ./gradlew :androidApp:assembleRelease \
+            "-PmuzziqVersionName=$MUZZIQ_VERSION_NAME" \
+            "-PmuzziqVersionCode=$MUZZIQ_VERSION_CODE"
+      - name: Stocker le candidat non signé
+        uses: actions/upload-artifact@v4
+        with:
+          name: muzziq-android-unsigned
+          path: androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'build-tools;36.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: muzziq-android-unsigned
+      - name: Signer et vérifier la compatibilité avec MuzziQ 0.5.27
+        env:
+          MUZZIQ_KEYSTORE_B64: ${{ secrets.MUZZIQ_ANDROID_KEYSTORE_B64 }}
+          MUZZIQ_STORE_PASSWORD: ${{ secrets.MUZZIQ_ANDROID_KEYSTORE_PASSWORD }}
+          MUZZIQ_KEY_ALIAS: ${{ secrets.MUZZIQ_ANDROID_KEY_ALIAS }}
+          MUZZIQ_KEY_PASSWORD: ${{ secrets.MUZZIQ_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${MUZZIQ_KEYSTORE_B64:?}" "${MUZZIQ_STORE_PASSWORD:?}" "${MUZZIQ_KEY_ALIAS:?}" "${MUZZIQ_KEY_PASSWORD:?}"
+          umask 077
+          signing_store=$(mktemp)
+          trap 'rm -f -- "$signing_store"' EXIT
+          printf '%s' "$MUZZIQ_KEYSTORE_B64" | base64 --decode > "$signing_store"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" sign --ks "$signing_store" --ks-key-alias "$MUZZIQ_KEY_ALIAS" \
+            --ks-pass env:MUZZIQ_STORE_PASSWORD --key-pass env:MUZZIQ_KEY_PASSWORD \
+            --out MuzziQ-Android.apk androidApp-release-unsigned.apk
+          cert=$("$tools/apksigner" verify --print-certs MuzziQ-Android.apk |
+            awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
+          test "$cert" = "$MUZZIQ_CERT_SHA256"
+          package=$("$tools/aapt" dump badging MuzziQ-Android.apk | sed -n '1p')
+          [[ "$package" == *"name='com.muzziq.mobile'"* ]]
+          [[ "$package" == *"versionCode='$MUZZIQ_VERSION_CODE'"* ]]
+          [[ "$package" == *"versionName='$MUZZIQ_VERSION_NAME'"* ]]
+      - name: Stocker le candidat signé pour le test de mise à jour
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuzziQ-Android-signe
+          path: MuzziQ-Android.apk
+          if-no-files-found: error
+          retention-days: 14

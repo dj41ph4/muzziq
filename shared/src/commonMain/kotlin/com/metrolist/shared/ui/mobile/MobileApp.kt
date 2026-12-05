@@ -145,7 +145,7 @@ import com.metrolist.shared.generated.resources.library
 import com.metrolist.shared.generated.resources.liked_songs
 import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.loading
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.muzziq_logo
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab_description
 import com.metrolist.shared.generated.resources.offline_mode
@@ -1586,7 +1586,7 @@ fun MobileApp(
 
                             MobileRoute.About -> {
                                 AboutScreen(
-                                    logo = painterResource(Res.drawable.logo),
+                                    logo = painterResource(Res.drawable.muzziq_logo),
                                     appName = stringResource(Res.string.app_name),
                                     onNavigateBack = ::back,
                                     bottomInset = padding.calculateBottomPadding(),

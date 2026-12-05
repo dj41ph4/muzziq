@@ -11,7 +11,6 @@ import android.graphics.Bitmap
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -55,10 +54,10 @@ import timber.log.Timber
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MetrolistTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
-    dynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -117,9 +116,23 @@ fun MetrolistTheme(
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
+        remember(baseColorScheme, pureBlack, darkTheme, themeColor, useSystemDynamicColor) {
             if (darkTheme && pureBlack) {
                 baseColorScheme.pureBlack()
+            } else if (darkTheme && themeColor == DefaultThemeColor && !useSystemDynamicColor) {
+                baseColorScheme.copy(
+                    primary = Color(0xFF1ED760),
+                    onPrimary = Color(0xFF00210A),
+                    secondary = Color(0xFF17B850),
+                    background = Color(0xFF0A0A0C),
+                    onBackground = Color(0xFFF5F7F5),
+                    surface = Color(0xFF0A0A0C),
+                    onSurface = Color(0xFFF5F7F5),
+                    surfaceVariant = Color(0xFF0F0F12),
+                    onSurfaceVariant = Color(0xFF9AA09A),
+                    surfaceContainer = Color(0xFF141417),
+                    surfaceContainerLow = Color(0xFF0F0F12),
+                )
             } else {
                 baseColorScheme
             }
