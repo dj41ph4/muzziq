@@ -3,7 +3,7 @@ name: MuzziQ Android signé
 on:
   push:
     branches:
-      - codex/muzziq-android-fork
+      - codex/muzziq-android
 
 permissions:
   contents: read
