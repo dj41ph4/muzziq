@@ -166,6 +166,7 @@ import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.db.DatabaseDowngradeException
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.desktopMusicDatabaseFile
 import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.generated.resources.Res
@@ -228,7 +229,6 @@ import com.metrolist.shared.ui.utils.desktopMouseScrollFactors
 import com.metrolist.shared.ui.utils.softwareRendering
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.OsUtil
-import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.isCrashReportingAvailable
 import com.metrolist.shared.youtube.di.sharedModule
 import kotlinx.coroutines.CompletableDeferred
@@ -681,10 +681,10 @@ private fun startupRuntimeAvailable(): Boolean {
         if (error !is Exception && error !is LinkageError) throw error
         val location = System.getProperty("java.io.tmpdir")
         val message =
-            "MuzziQ cannot initialize its native runtime or temporary storage.\n\n" +
-                "Location: $location\n" +
-                "Error: ${error.message ?: error::class.simpleName}\n\n" +
-                "Free disk space or adjust the temporary directory, then restart MuzziQ."
+            "MuzziQ ne parvient pas à initialiser ses composants natifs ou son stockage temporaire.\n\n" +
+                "Dossier $location\n" +
+                "Erreur ${error.message ?: error::class.simpleName}\n\n" +
+                "Libérez de l’espace ou changez de dossier temporaire, puis relancez MuzziQ."
         System.err.println(message)
         error.printStackTrace(System.err)
         if (!GraphicsEnvironment.isHeadless()) {
@@ -692,7 +692,7 @@ private fun startupRuntimeAvailable(): Boolean {
                 JOptionPane.showMessageDialog(
                     null,
                     message,
-                    "MuzziQ startup error",
+                    "Erreur de démarrage de MuzziQ",
                     JOptionPane.ERROR_MESSAGE,
                 )
             }
@@ -900,7 +900,7 @@ private fun runDesktopApp(args: Array<String>) {
         DesktopUrlHandler.handleUrl(url)
     }
     if (!settings.desktopOnboardingInitialized) {
-        settings.desktopOnboardingComplete = File(XdgUtils.getXdgDataHome(), "muzziq/muzziq.db").isFile
+        settings.desktopOnboardingComplete = desktopMusicDatabaseFile().isFile
         settings.desktopOnboardingInitialized = true
     }
     if (isCrashReportingAvailable()) {

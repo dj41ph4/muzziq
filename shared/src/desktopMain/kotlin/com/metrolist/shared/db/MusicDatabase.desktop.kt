@@ -8,8 +8,10 @@ import com.metrolist.shared.utils.XdgUtils
 import kotlinx.coroutines.Dispatchers
 import java.io.File
 
+fun desktopMusicDatabaseFile(): File = File(XdgUtils.getXdgDataHome(), "muzziq/muzziq.db")
+
 actual fun getDatabaseBuilder(context: Any?): RoomDatabase.Builder<MusicDatabase> {
-    val dbFile = context as? File ?: File(XdgUtils.getXdgDataHome(), "muzziq/muzziq.db")
+    val dbFile = context as? File ?: desktopMusicDatabaseFile()
     dbFile.parentFile.mkdirs()
     return getDesktopDatabaseBuilder(dbFile)
 }

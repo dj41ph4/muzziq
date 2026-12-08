@@ -21,6 +21,7 @@ import com.metrolist.shared.backup.shouldConvertRestoredDatabase
 import com.metrolist.shared.backup.withLegacyArtistNameAliases
 import com.metrolist.shared.db.DATABASE_VERSION
 import com.metrolist.shared.db.JdbcSQLiteDriver
+import com.metrolist.shared.db.desktopMusicDatabaseFile
 import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.db.getDatabaseBuilder
 import com.metrolist.shared.generated.resources.Res
@@ -64,8 +65,8 @@ object DesktopBackupRestoreManager {
     private val json = Json { ignoreUnknownKeys = true }
     internal var databaseFileOverride: File? = null
     internal var restoreDirOverride: File? = null
-    private val databaseFile get() = databaseFileOverride ?: File(XdgUtils.getXdgDataHome(), "metrolist/metrolist.db")
-    private val restoreDir get() = restoreDirOverride ?: File(XdgUtils.getXdgStateHome(), "metrolist/pending-restore")
+    private val databaseFile get() = databaseFileOverride ?: desktopMusicDatabaseFile()
+    private val restoreDir get() = restoreDirOverride ?: File(XdgUtils.getXdgStateHome(), "muzziq/pending-restore")
 
     fun backup(destination: File): Result<Unit> =
         runCatching {
@@ -169,7 +170,7 @@ object DesktopBackupRestoreManager {
                     entry = zip.nextEntry
                 }
             }
-            check(foundData) { "Backup does not contain Metrolist data" }
+            check(foundData) { "L’archive ne contient aucune donnée MuzziQ." }
             val stagedWal = File(restoreDir, "$BACKUP_DATABASE_ENTRY-wal")
             check(!stagedWal.exists() || File(restoreDir, BACKUP_DATABASE_ENTRY).exists()) { "Backup WAL has no database" }
             val portableSettings = File(restoreDir, BACKUP_SETTINGS_ENTRY).takeIf(File::exists)

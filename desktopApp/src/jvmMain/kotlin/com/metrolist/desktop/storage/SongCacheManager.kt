@@ -169,7 +169,7 @@ object SongCacheManager {
     val cacheDir: File by lazy {
         File(
             XdgUtils.getXdgCacheHome(),
-            "metrolist/cache",
+            "muzziq/cache",
         ).also { check(it.mkdirs() || it.isDirectory) }
     }
     private val indexFile by lazy { File(cacheDir, CACHE_INDEX_FILE_NAME) }
