@@ -67,6 +67,16 @@ jobs:
         run: |
           .\gradlew.bat :desktopApp:jvmTest :desktopApp:assembleWindowsRelease '-Pmetrolist.debug=false' '-Pmetrolist.verifyPackaging=true' '-Pmetrolist.desktop.arch=x86_64' --no-daemon --no-configuration-cache --console=plain
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Afficher les exceptions des tests Windows en échec
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem desktopApp/build/test-results/jvmTest -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue | ForEach-Object {
+            ([xml](Get-Content -Raw $_.FullName)).SelectNodes('//failure | //error') | ForEach-Object {
+              Write-Output $_.ParentNode.name
+              Write-Output $_.InnerText
+            }
+          }
       - name: Compiler et tester l’installateur Inno Setup
         shell: pwsh
         run: |
