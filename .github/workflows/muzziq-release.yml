@@ -138,6 +138,19 @@ jobs:
         run: |
           ./gradlew :androidApp:testDebugUnitTest
           ./gradlew :androidApp:assembleRelease "-PmuzziqVersionName=$MUZZIQ_VERSION" "-PmuzziqVersionCode=$MUZZIQ_CODE"
+      - name: Afficher les exceptions des tests Android en échec
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          for report in sorted(Path('androidApp/build/test-results/testDebugUnitTest').glob('TEST-*.xml')):
+              for testcase in ElementTree.parse(report).findall('.//testcase'):
+                  for failure in testcase.findall('failure') + testcase.findall('error'):
+                      print(testcase.attrib['classname'], testcase.attrib['name'])
+                      print((failure.text or failure.attrib.get('message', ''))[-12000:])
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: android-unsigned
