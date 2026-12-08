@@ -39,8 +39,10 @@ class DownloadDirectoriesTest {
             restarted.rememberChange(second, default)
             assertEquals(audio.canonicalFile, DownloadDirectories(default, index).safeFile(audio.path, default))
             assertNull(restarted.safeFile(outside.path, default))
-            Files.createSymbolicLink(second.resolve("escape").toPath(), outside.toPath())
-            assertNull(restarted.safeFile(second.resolve("escape").path, default))
+            val link = second.resolve("escape")
+            if (createTestSymlink(link.toPath(), outside.toPath())) {
+                assertNull(restarted.safeFile(link.path, default))
+            }
         } finally {
             root.deleteRecursively()
         }

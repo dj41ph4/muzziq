@@ -88,11 +88,14 @@ class SongCacheEvictionTest {
             val other = root.resolve("unrelated.txt").apply { writeText("keep") }
             val entry = CachedSongEntry("saved", "Saved", "Artist", audio.path, art.path, 2048, 0)
             val alias = root.resolveSibling("${root.name}-alias")
-            Files.createSymbolicLink(alias.toPath(), root.toPath())
-            try {
-                reconcileCacheDirectory(alias, listOf(entry))
-            } finally {
-                Files.delete(alias.toPath())
+            if (createTestSymlink(alias.toPath(), root.toPath())) {
+                try {
+                    reconcileCacheDirectory(alias, listOf(entry))
+                } finally {
+                    Files.delete(alias.toPath())
+                }
+            } else {
+                reconcileCacheDirectory(root, listOf(entry))
             }
             assertTrue(audio.exists())
             assertTrue(art.exists())

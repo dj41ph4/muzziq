@@ -27,6 +27,7 @@ class ThemeUtilsTest {
     fun setUp() {
         previousSettings = Settings.sharedOverrideForTest()
         Settings.replaceSharedForTest(Settings(PropertiesSettings(Properties())))
+        Settings.shared.themeMode = ThemeMode.AUTO
     }
 
     @AfterTest
