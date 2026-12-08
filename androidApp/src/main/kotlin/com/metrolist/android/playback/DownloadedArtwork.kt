@@ -17,6 +17,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okio.ByteString.Companion.encodeUtf8
 import timber.log.Timber
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 internal class DownloadedArtwork(
     private val context: Context,
@@ -74,7 +76,12 @@ internal class DownloadedArtwork(
                                     "Could not encode download artwork"
                                 }
                             }
-                            check(temporary.renameTo(destination)) { "Could not publish download artwork" }
+                            Files.move(
+                                temporary.toPath(),
+                                destination.toPath(),
+                                StandardCopyOption.ATOMIC_MOVE,
+                                StandardCopyOption.REPLACE_EXISTING,
+                            )
                             true
                         } finally {
                             temporary.delete()

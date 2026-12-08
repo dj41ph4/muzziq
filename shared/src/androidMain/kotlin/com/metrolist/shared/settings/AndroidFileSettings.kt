@@ -8,6 +8,8 @@ import com.metrolist.shared.constants.AiSlopBlocklistCacheKey
 import com.russhwolf.settings.Settings
 import java.io.File
 import java.io.FileNotFoundException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
@@ -140,13 +142,18 @@ internal class AndroidFileSettings(
         file: AtomicFile,
         value: String,
     ) {
-        val output = file.startWrite()
+        val target = file.baseFile
+        val directory = checkNotNull(target.parentFile)
+        check(directory.isDirectory || directory.mkdirs() || directory.isDirectory) { "Could not create settings directory" }
+        val temporary = File.createTempFile("settings-", ".tmp", directory)
         try {
-            output.write(value.toByteArray(Charsets.UTF_8))
-            file.finishWrite(output)
-        } catch (error: Exception) {
-            file.failWrite(output)
-            throw error
+            temporary.outputStream().use { output ->
+                output.write(value.toByteArray(Charsets.UTF_8))
+                output.fd.sync()
+            }
+            Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            temporary.delete()
         }
     }
 }

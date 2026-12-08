@@ -109,9 +109,10 @@ class MediaArtworkProvider : ContentProvider() {
                         val file = File.createTempFile("collection-artwork-", ".webp", appContext.cacheDir)
                         try {
                             file.writeBytes(getDrawableResourceBytes(getSystemResourceEnvironment(), cover))
-                            return@withTimeout ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                        } finally {
+                            return@withTimeout openTemporaryArtwork(file)
+                        } catch (error: Exception) {
                             file.delete()
+                            throw error
                         }
                     }
                     val retained = DownloadedArtwork(appContext).file(url)
@@ -148,9 +149,10 @@ class MediaArtworkProvider : ContentProvider() {
                                         throw FileNotFoundException()
                                     }
                                 }
-                                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                            } finally {
+                                openTemporaryArtwork(file)
+                            } catch (error: Exception) {
                                 file.delete()
+                                throw error
                             }
                         }
                     }
@@ -158,6 +160,21 @@ class MediaArtworkProvider : ContentProvider() {
             }
         } catch (error: Exception) {
             throw FileNotFoundException().apply { initCause(error) }
+        }
+    }
+
+    private fun openTemporaryArtwork(file: File): ParcelFileDescriptor {
+        val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        if (file.delete()) return descriptor
+        // Some file systems can only remove the image once its final reader closes the descriptor.
+        return object : ParcelFileDescriptor(descriptor) {
+            override fun close() {
+                try {
+                    super.close()
+                } finally {
+                    file.delete()
+                }
+            }
         }
     }
 

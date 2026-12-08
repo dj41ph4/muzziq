@@ -15,6 +15,9 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 
 internal data class LegacyDownload(
     val songId: String,
@@ -268,12 +271,14 @@ internal class LegacyAudioSource(
     override val mediaSize: Long = audio.size
     override var mediaPosition: Long = 0L
         private set
-    private val files = mutableMapOf<String, RandomAccessFile>()
+    private val files = mutableMapOf<String, FileChannel>()
 
     init {
         try {
             // Open every span before cache clear can unlink files still needed by this playback.
-            audio.spans.forEach { span -> files.getOrPut(span.path) { RandomAccessFile(span.path, "r") } }
+            audio.spans.forEach { span ->
+                files.getOrPut(span.path) { FileChannel.open(File(span.path).toPath(), StandardOpenOption.READ) }
+            }
         } catch (error: Exception) {
             files.values.forEach { it.close() }
             throw error
@@ -302,8 +307,8 @@ internal class LegacyAudioSource(
             val end = start + span.length
             if (position < end) {
                 val input = checkNotNull(files[span.path]) { "Legacy audio source is closed" }
-                input.seek(span.offset + position - start)
-                val read = input.read(buffer, offset, minOf(length.toLong(), end - position).toInt())
+                val destination = ByteBuffer.wrap(buffer, offset, minOf(length.toLong(), end - position).toInt())
+                val read = input.read(destination, span.offset + position - start)
                 if (read < 0) throw IOException("Truncated legacy audio span")
                 return read
             }

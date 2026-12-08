@@ -58,10 +58,6 @@ class AppUpdatePrereleaseRegressionTest {
         Settings.shared.cachedAvailableUpdateJson =
             """{"tag_name":"$tag","name":"Candidate","draft":false,"prerelease":$prerelease,""" +
             """"html_url":"https://example.invalid/$tag","assets":[]}"""
-        return AppUpdateManager.checkAtStartup(RuntimeEnvironment.getApplication(), networkEnabled = false)
-    }
-
-    private companion object {
-        const val CACHE_SOURCE = "github-releases-metrolist-v1"
+        return AppUpdateManager.checkAtStartup(RuntimeEnvironment.getApplication(), networkEnabled = false, updaterEnabled = true)
     }
 }
