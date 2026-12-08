@@ -1,0 +1,227 @@
+name: Compiler et publier MuzziQ
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: muzziq-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.repository == 'dj41ph4/muzziq'
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          name=$(sed -n 's/^appVersion=//p' gradle.properties)
+          [[ "$name" =~ ^([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{1,2})$ && "$GITHUB_REF_NAME" == "v$name" ]]
+          IFS=. read -r major minor patch <<< "$name"
+          code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
+          test "$code" -gt 600
+          printf 'name=%s\ncode=%s\n' "$name" "$code" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      MUZZIQ_VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: metro-wv2-helper/global.json
+      - name: Compiler l’assistant de connexion
+        shell: pwsh
+        working-directory: metro-wv2-helper
+        run: |
+          dotnet run --project tests/LoginCompletion.Tests.csproj --configuration Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $output = '../desktopApp/src/desktopMain/resources/windows'
+          dotnet publish metro-wv2-helper.csproj --configuration Release --runtime win-x64 --self-contained true --output $output -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Test-Path -LiteralPath (Join-Path $output 'metro-wv2-helper.exe') -PathType Leaf)) { throw 'Missing Windows login helper' }
+      - name: Tester et construire le paquet Windows
+        shell: pwsh
+        run: |
+          .\gradlew.bat :desktopApp:jvmTest :desktopApp:assembleWindowsRelease '-Pmetrolist.debug=false' '-Pmetrolist.verifyPackaging=true' '-Pmetrolist.desktop.arch=x86_64' --no-daemon --no-configuration-cache --console=plain
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Compiler et tester l’installateur Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $payload = Join-Path $env:RUNNER_TEMP 'muzziq-payload'
+          Expand-Archive -LiteralPath dist/MuzziQ-Desktop-Windows.zip -DestinationPath $payload
+          $manifest = Get-Content -Raw (Join-Path $payload 'install-manifest.json') | ConvertFrom-Json
+          if ($manifest.version -ne $env:MUZZIQ_VERSION -or $manifest.appId -ne 'com.muzziq.desktop') { throw 'Windows manifest mismatch' }
+          $out = (Resolve-Path dist).Path
+          & $iscc "/DVersion=$env:MUZZIQ_VERSION" "/DPayload=$payload" "/DOutput=$out" packaging/windows/muzziq.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $installer = Join-Path $out "MuzziQ-Setup-$env:MUZZIQ_VERSION.exe"
+          $installation = Join-Path $env:RUNNER_TEMP 'muzziq-installed'
+          $install = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/DIR="' + $installation + '"')) -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Installation failed ($($install.ExitCode))" }
+          $launcher = Join-Path $installation 'app/MuzziQ.exe'
+          if (!(Test-Path -LiteralPath $launcher)) { throw 'Missing MuzziQ launcher' }
+          if ((Get-ItemProperty 'HKCU:\Software\MuzziQ\Desktop').Version -ne $env:MUZZIQ_VERSION) { throw 'Registry version mismatch' }
+          $installedManifest = Get-Content -Raw (Join-Path $installation 'manager/install.json') | ConvertFrom-Json
+          if ($installedManifest.version -ne $env:MUZZIQ_VERSION) { throw 'Installed version mismatch' }
+          $worker = Join-Path $installation 'manager/update-worker.ps1'
+          & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $worker -Installer $installer -ExpectedHash ('0' * 64) -ProcessId $PID
+          if ($LASTEXITCODE -ne 1 -or !(Test-Path -LiteralPath $installer)) { throw 'Updater failed to reject an invalid digest' }
+          $copy = Join-Path $env:RUNNER_TEMP (Split-Path -Leaf $installer)
+          Copy-Item -LiteralPath $installer -Destination $copy
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+          $marker = Join-Path $installation 'manager/update-smoke.txt'
+          Set-Content -LiteralPath $marker -Value 'preserve on update'
+          & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $worker -Installer $copy -ExpectedHash $hash -ProcessId $install.Id
+          if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $installation 'manager/update.log'); throw 'Verified update failed' }
+          if ((Test-Path -LiteralPath $copy) -or (Get-Content -LiteralPath $marker) -ne 'preserve on update') { throw 'Update cleanup or preservation failed' }
+          if ((Get-ItemProperty 'HKCU:\Software\MuzziQ\Desktop').Version -ne $env:MUZZIQ_VERSION) { throw 'Updated version mismatch' }
+          $global:LASTEXITCODE = 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/MuzziQ-Setup-*.exe
+            dist/MuzziQ-Desktop-Windows.zip
+          if-no-files-found: error
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MUZZIQ_VERSION: ${{ needs.version.outputs.name }}
+      MUZZIQ_CODE: ${{ needs.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Installer le SDK Android
+        run: sdkmanager 'platforms;android-37.1' 'ndk;30.0.16248370' 'cmake;4.1.2'
+      - name: Tester puis compiler Android
+        run: |
+          ./gradlew :androidApp:testDebugUnitTest
+          ./gradlew :androidApp:assembleRelease "-PmuzziqVersionName=$MUZZIQ_VERSION" "-PmuzziqVersionCode=$MUZZIQ_CODE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+          if-no-files-found: error
+
+  sign:
+    needs: [version, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MUZZIQ_VERSION: ${{ needs.version.outputs.name }}
+      MUZZIQ_CODE: ${{ needs.version.outputs.code }}
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: build-tools;36.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-unsigned
+      - name: Signer Android avec le certificat existant
+        env:
+          MUZZIQ_KEYSTORE_B64: ${{ secrets.MUZZIQ_ANDROID_KEYSTORE_B64 }}
+          MUZZIQ_STORE_PASSWORD: ${{ secrets.MUZZIQ_ANDROID_KEYSTORE_PASSWORD }}
+          MUZZIQ_KEY_ALIAS: ${{ secrets.MUZZIQ_ANDROID_KEY_ALIAS }}
+          MUZZIQ_KEY_PASSWORD: ${{ secrets.MUZZIQ_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          signing_store=$(mktemp)
+          trap 'rm -f -- "$signing_store"' EXIT
+          printf '%s' "$MUZZIQ_KEYSTORE_B64" | base64 --decode > "$signing_store"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" sign --ks "$signing_store" --ks-key-alias "$MUZZIQ_KEY_ALIAS" \
+            --ks-pass env:MUZZIQ_STORE_PASSWORD --key-pass env:MUZZIQ_KEY_PASSWORD \
+            --out MuzziQ-Android.apk androidApp-release-unsigned.apk
+          certificate=$("$tools/apksigner" verify --print-certs MuzziQ-Android.apk | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
+          test "$certificate" = '88ec650340db42e8a128a0294fbbdae2b38dded15c55daf9c564ec6ba664581f'
+          package=$("$tools/aapt" dump badging MuzziQ-Android.apk | sed -n '1p')
+          [[ "$package" == *"name='com.muzziq.mobile'"* && "$package" == *"versionCode='$MUZZIQ_CODE'"* && "$package" == *"versionName='$MUZZIQ_VERSION'"* ]]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-signed
+          path: MuzziQ-Android.apk
+          if-no-files-found: error
+
+  release:
+    needs: [version, windows, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      MUZZIQ_VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: dist-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-signed
+          path: dist-release
+      - name: Joindre les sources et les empreintes
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="MuzziQ-$MUZZIQ_VERSION"
+          mkdir -p "$RUNNER_TEMP/source"
+          git archive --prefix="$source/" HEAD | tar -xf - -C "$RUNNER_TEMP/source"
+          git -C metroproto archive --prefix="$source/metroproto/" HEAD | tar -xf - -C "$RUNNER_TEMP/source"
+          git -C opusDecoder/src/main/jni/libopus archive --prefix="$source/opusDecoder/src/main/jni/libopus/" HEAD | tar -xf - -C "$RUNNER_TEMP/source"
+          tar -czf "dist-release/$source-sources.tar.gz" -C "$RUNNER_TEMP/source" "$source"
+          (cd dist-release && sha256sum ./*.exe ./*.zip ./*.apk ./*.tar.gz > SHA256SUMS)
+      - name: Publier ensemble Windows et Android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist-release/* \
+            --verify-tag --title "MuzziQ $MUZZIQ_VERSION" --notes-file release-notes.md

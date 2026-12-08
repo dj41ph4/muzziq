@@ -77,6 +77,19 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun HomeScreen() {
     val uiState = HomeState.uiState
+    val features =
+        remember(uiState) {
+            if (uiState.selectedChip != null) {
+                emptyList()
+            } else {
+                uiState
+                    .loadedHomeSongs()
+                    .asSequence()
+                    .filter { !it.isUnavailable && !it.thumbnail.isNullOrBlank() }
+                    .take(4)
+                    .toList()
+            }
+        }
     val listState = rememberLazyListState()
     val contextMenu = rememberCursorContextMenuState()
     var selectedMenuItem by remember { mutableStateOf<YTItem?>(null) }
@@ -168,6 +181,11 @@ fun HomeScreen() {
                                 scrollState = scrollState,
                             )
                         }
+                    }
+                }
+                if (features.isNotEmpty()) {
+                    item(key = "muzziq_features") {
+                        DesktopMusicFeature(features, onPlay = { openHomeItem(it) })
                     }
                 }
                 if (uiState.isContentLoading) {

@@ -4,6 +4,8 @@ package com.metrolist.shared.ui.screens
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -56,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -137,6 +140,7 @@ import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.player.staticConnectedLeadingButtonShapes
 import com.metrolist.shared.ui.player.staticConnectedTrailingButtonShapes
+import com.metrolist.shared.ui.theme.LocalCinematicAppearance
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -648,7 +652,20 @@ private fun LibraryHeader(
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
     val ascending = sorting.direction == SortDirection.ASCENDING
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val panelShape = RoundedCornerShape(20.dp)
+    val panelModifier =
+        if (LocalCinematicAppearance.current) {
+            Modifier
+                .clip(panelShape)
+                .background(
+                    Brush.verticalGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerLow)),
+                ).border(1.dp, colors.outlineVariant, panelShape)
+                .padding(8.dp)
+        } else {
+            Modifier
+        }
+    Column(Modifier.fillMaxWidth().then(panelModifier), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipShelf(
             options = LibraryFilter.entries.filterNot { it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts },
             selectedOption = selectedFilter,
@@ -873,6 +890,8 @@ private fun AutoPlaylistItem(
     playlist: LibraryAutoPlaylist,
     isGridView: Boolean,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val panelShape = RoundedCornerShape(14.dp)
     if (isGridView) {
         Box(Modifier.fillMaxWidth()) {
             GridCard(
@@ -885,7 +904,17 @@ private fun AutoPlaylistItem(
             playlist.badge?.let { AutoPlaylistBadge(it, Modifier.align(Alignment.TopEnd).padding(8.dp)) }
         }
     } else {
-        Box(Modifier.fillMaxWidth()) {
+        val panelModifier =
+            if (LocalCinematicAppearance.current) {
+                Modifier
+                    .clip(panelShape)
+                    .background(colors.surfaceContainerLow)
+                    .border(1.dp, colors.outlineVariant, panelShape)
+                    .padding(horizontal = 4.dp)
+            } else {
+                Modifier
+            }
+        Box(Modifier.fillMaxWidth().then(panelModifier)) {
             ListCard(
                 cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
                 title = playlist.title,

@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -30,6 +35,7 @@ import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.LocalCinematicAppearance
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -61,13 +67,29 @@ internal fun CollectionHeader(
     actions: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val cinematic = LocalCinematicAppearance.current && !isWide && !isMedium
+    val panelShape = RoundedCornerShape(24.dp)
     val headerModifier =
         when {
             isWide -> Modifier.fillMaxWidth()
             isMedium -> Modifier.fillMaxWidth().padding(horizontal = CollectionHeaderHorizontalPadding, vertical = 16.dp)
             else -> Modifier.fillMaxWidth().padding(horizontal = CollectionHeaderHorizontalPadding).padding(vertical = 8.dp)
         }
-    Column(modifier.then(headerModifier)) {
+    val panelModifier =
+        if (cinematic) {
+            Modifier
+                .clip(panelShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(colors.primaryContainer, colors.surfaceContainer, colors.surfaceContainerLow),
+                    ),
+                ).border(1.dp, colors.outlineVariant, panelShape)
+                .padding(12.dp)
+        } else {
+            Modifier
+        }
+    Column(modifier.then(headerModifier).then(panelModifier)) {
         if (isMedium && !isWide) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -78,9 +100,14 @@ internal fun CollectionHeader(
                 CollectionInfoCard(Modifier.weight(1f), content)
             }
         } else {
-            artwork(Modifier.fillMaxWidth().aspectRatio(1f), uiEnhanced(8.dp, if (isWide) 20.dp else 28.dp))
+            val artworkRadius = if (cinematic) 18.dp else uiEnhanced(8.dp, if (isWide) 20.dp else 28.dp)
+            artwork(Modifier.fillMaxWidth().aspectRatio(1f), artworkRadius)
             Spacer(Modifier.height(16.dp))
-            CollectionInfoCard(content = content)
+            if (cinematic) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), content = content)
+            } else {
+                CollectionInfoCard(content = content)
+            }
         }
         actions?.let {
             Spacer(Modifier.height(16.dp))
@@ -109,10 +136,15 @@ fun DetailBackButton(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
     IconButton(
         onClick = onBackClick,
         modifier = modifier.padding(start = 8.dp, top = 8.dp).tvFocusHighlight(CircleShape),
         shapes = IconButtonDefaults.shapes(),
+        colors =
+            IconButtonDefaults.iconButtonColors(
+                containerColor = if (LocalCinematicAppearance.current) colors.surfaceContainerHigh else Color.Transparent,
+            ),
     ) {
         Icon(
             MetrolistIcons.AutoMirrored.Filled.ArrowBack,

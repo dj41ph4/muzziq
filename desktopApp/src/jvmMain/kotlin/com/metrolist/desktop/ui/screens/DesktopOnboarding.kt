@@ -370,7 +370,7 @@ private fun DesktopOnboardingPage(
                     if (content.page == OnboardingPage.WELCOME || content.page == OnboardingPage.CRASH_REPORTS) {
                         val uriHandler = LocalUriHandler.current
                         TextButton(
-                            onClick = { runCatching { uriHandler.openUri("https://metrolist.cc/privacy") } },
+                            onClick = { runCatching { uriHandler.openUri("https://github.com/dj41ph4/muzziq#confidentialit%C3%A9-et-services") } },
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(stringResource(Res.string.privacy_policy))

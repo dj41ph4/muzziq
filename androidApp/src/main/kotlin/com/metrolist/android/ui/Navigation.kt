@@ -1,11 +1,19 @@
 package com.metrolist.android.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -127,6 +135,7 @@ fun MetrolistNavigationScaffold(
     val useDesktopUi = LocalUseDesktopUi.current
     val isTv = LocalIsTv.current
     val useFloatingNavigation = floatingNavigation && !useDesktopUi && !isTv
+    val useMuzziqDock = !useFloatingNavigation && !useDesktopUi && !isTv && navigationSuiteType == NavigationSuiteType.NavigationBar
     val screens =
         if (useDesktopUi) {
             (visibleSidebarScreens(Settings.shared.sidebarNavItems) + Screen.Search + Screen.Settings).distinct()
@@ -186,28 +195,30 @@ fun MetrolistNavigationScaffold(
             Modifier
         }
 
+    val onSelect: (Screen) -> Unit = { screen ->
+        if (screen == Screen.Search && suppressSearchClick) {
+            suppressSearchClick = false
+        } else {
+            hapticManager.perform(HapticEvent.PRESS)
+            val shouldScrollToTop =
+                navigationState.topLevelRoute == screen &&
+                    (screen == Screen.Home || screen == Screen.Library)
+            navigator.navigate(screen)
+            if (shouldScrollToTop) onScrollToTop(screen)
+        }
+    }
+
     AdaptiveNavigationScaffold(
         layout = adaptiveLayout,
         items = items,
         selectedKey = selectedScreen,
-        onSelect = { screen ->
-            if (screen == Screen.Search && suppressSearchClick) {
-                suppressSearchClick = false
-            } else {
-                hapticManager.perform(HapticEvent.PRESS)
-                val shouldScrollToTop =
-                    navigationState.topLevelRoute == screen &&
-                        (screen == Screen.Home || screen == Screen.Library)
-                navigator.navigate(screen)
-                if (shouldScrollToTop) onScrollToTop(screen)
-            }
-        },
+        onSelect = onSelect,
         modifier = modifier.background(containerColor),
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,
         floatingSeparateKey = Screen.Search.takeIf { it in screens },
-        navigationSuiteType = navigationSuiteType,
+        navigationSuiteType = if (useMuzziqDock) NavigationSuiteType.None else navigationSuiteType,
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
                 navigationBarContainerColor = Color.Transparent,
@@ -246,8 +257,22 @@ fun MetrolistNavigationScaffold(
                     },
                 )
         },
-        content = { content() },
-    )
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            if (useMuzziqDock) {
+                AnimatedVisibility(
+                    visible = navigationVisible,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    MuzziqNavigationDock(items, selectedScreen, onSelect) { screen ->
+                        searchLongPressModifier(screen).focusProperties { canFocus = navigationVisible }
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun floatingNavigationItems(): List<Screen> =

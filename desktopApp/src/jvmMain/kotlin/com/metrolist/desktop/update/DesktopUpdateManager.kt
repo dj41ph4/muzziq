@@ -39,10 +39,11 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 object DesktopUpdateManager {
-    private const val API_BASE = "https://api.github.com/repos/MetrolistGroup/Metrolist"
+    private const val API_BASE = "https://api.github.com/repos/dj41ph4/muzziq"
+    private const val DOWNLOAD_BASE = "https://github.com/dj41ph4/muzziq/releases/download"
     internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
-    private const val REGISTRY_PATH = "Software\\Metrolist\\Desktop"
-    private const val MAX_MANAGER_BYTES = 128L * 1024 * 1024
+    private const val REGISTRY_PATH = "Software\\MuzziQ\\Desktop"
+    private const val MAX_INSTALLER_BYTES = 512L * 1024 * 1024
 
     private val client = sharedOkHttpClient
     private val json = Json { ignoreUnknownKeys = true }
@@ -88,11 +89,11 @@ object DesktopUpdateManager {
     suspend fun cachedReleases(): List<GitHubDesktopRelease> =
         withContext(Dispatchers.IO) {
             runCatching {
-                if (Settings.shared.updateCacheSource != "desktop-github-releases-metrolist-v1") {
+                if (Settings.shared.updateCacheSource != "desktop-github-releases-muzziq-v1") {
                     Settings.shared.cachedUpdateReleasesJson = ""
                     Settings.shared.lastUpdateCheckTimestamp = 0L
                     Settings.shared.lastUpdateCheckAttemptTimestamp = 0L
-                    Settings.shared.updateCacheSource = "desktop-github-releases-metrolist-v1"
+                    Settings.shared.updateCacheSource = "desktop-github-releases-muzziq-v1"
                 }
                 parseReleases(Settings.shared.cachedUpdateReleasesJson)
             }.getOrDefault(emptyList())
@@ -144,24 +145,25 @@ object DesktopUpdateManager {
         withContext(Dispatchers.IO) {
             mutableDownloadProgress.value = null
             runCatching {
-                val root = checkNotNull(installationRoot()) { "Metrolist installation was not found" }.root
+                require(version.matches(Regex("""\d+\.\d+\.\d+""")))
+                val root = checkNotNull(installationRoot()) { "MuzziQ installation was not found" }.root
                 val release = getRelease("$API_BASE/releases/tags/v$version")
                 val errorMsg = getString(Res.string.update_not_published_stable)
                 check(release.tagName == "v$version" && release.canInstall(registeredInstallation = true)) { errorMsg }
-                val expectedName = "metrolist-installer-windows-x64-$version.exe"
+                val expectedName = "MuzziQ-Setup-$version.exe"
                 val asset =
                     checkNotNull(release.installer) {
                         "Release v$version does not contain $expectedName"
                     }
                 check(asset.state == "uploaded") { "The update manager is not ready" }
-                check(asset.size in 1..MAX_MANAGER_BYTES) { "The update manager has an invalid size" }
+                check(asset.downloadUrl == "$DOWNLOAD_BASE/v$version/$expectedName") { "Invalid update download URL" }
+                check(asset.size in 1..MAX_INSTALLER_BYTES) { "The installer has an invalid size" }
                 val expectedDigest = parseGitHubSHA256(asset.digest)
 
                 val managerDirectory = root.resolve("manager")
                 Files.createDirectories(managerDirectory)
-                val partial = managerDirectory.resolve("MetrolistManager.new.exe")
-                val destination = managerDirectory.resolve("MetrolistManager.exe")
-                Files.deleteIfExists(partial)
+                val partial = Files.createTempFile(managerDirectory, "muzziq-", ".part")
+                val destination = managerDirectory.resolve(expectedName)
                 try {
                     download(asset, partial, expectedDigest)
                     Files.move(
@@ -176,10 +178,20 @@ object DesktopUpdateManager {
 
                 currentCoroutineContext().ensureActive()
                 withContext(NonCancellable) {
+                    val worker = checkNotNull(root.resolve("manager/update-worker.ps1").takeIf(Files::isRegularFile))
                     ProcessBuilder(
+                        "powershell.exe",
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-File",
+                        worker.toString(),
+                        "-Installer",
                         destination.toString(),
-                        "update",
-                        "--pid",
+                        "-ExpectedHash",
+                        checkNotNull(asset.digest).removePrefix("sha256:"),
+                        "-ProcessId",
                         ProcessHandle.current().pid().toString(),
                     ).directory(managerDirectory.toFile()).start()
                     onLaunched()
@@ -198,7 +210,7 @@ object DesktopUpdateManager {
                 .url(url)
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2026-03-10")
-                .header("User-Agent", "Metrolist-Desktop/${BuildConfig.APP_VERSION}")
+                .header("User-Agent", "MuzziQ-Desktop/${BuildConfig.APP_VERSION}")
                 .build()
         return client.newCall(request).execute().use { response ->
             check(response.isSuccessful) { "GitHub returned ${response.code}" }
@@ -215,7 +227,7 @@ object DesktopUpdateManager {
             Request
                 .Builder()
                 .url(asset.downloadUrl)
-                .header("User-Agent", "Metrolist-Desktop/${BuildConfig.APP_VERSION}")
+                .header("User-Agent", "MuzziQ-Desktop/${BuildConfig.APP_VERSION}")
                 .build()
         val call = client.newCall(request)
         activeDownload = call
@@ -255,10 +267,10 @@ object DesktopUpdateManager {
                     "Version",
                 )
             val marker = json.decodeFromString<DesktopInstallMarker>(Files.readString(root.resolve("manager/install.json")))
-            check(marker.schema == 1 && marker.appId == "com.metrolist.desktop" && marker.version == registeredVersion) {
-                "Metrolist installation metadata is invalid"
+            check(marker.schema == 1 && marker.appId == "com.muzziq.desktop" && marker.version == registeredVersion) {
+                "MuzziQ installation metadata is invalid"
             }
-            check(Files.isRegularFile(root.resolve("app/Metrolist.exe"))) { "Metrolist installation is incomplete" }
+            check(Files.isRegularFile(root.resolve("app/MuzziQ.exe"))) { "MuzziQ installation is incomplete" }
             check(
                 isRunningRegisteredDesktop(
                     root,
@@ -310,10 +322,10 @@ data class GitHubDesktopRelease(
                     }
             }
     val installer: GitHubDesktopAsset?
-        get() = assets.singleOrNull { it.name == "metrolist-installer-windows-x64-$version.exe" }
+        get() = assets.singleOrNull { it.name == "MuzziQ-Setup-$version.exe" }
     val url: String get() =
         nightlyAsset?.takeIf { isNightly }?.downloadUrl
-            ?: "https://github.com/MetrolistGroup/Metrolist/releases/tag/$tagName"
+            ?: "https://github.com/dj41ph4/muzziq/releases/tag/$tagName"
 
     internal fun canInstall(registeredInstallation: Boolean): Boolean =
         registeredInstallation && !draft && !prerelease && ReleaseVersion.parse(version)?.prerelease?.isEmpty() == true
@@ -353,7 +365,7 @@ private data class DesktopInstallation(
 internal fun isRunningRegisteredDesktop(
     root: Path,
     command: String?,
-): Boolean = command != null && runCatching { Files.isSameFile(root.resolve("app/Metrolist.exe"), Path.of(command)) }.getOrDefault(false)
+): Boolean = command != null && runCatching { Files.isSameFile(root.resolve("app/MuzziQ.exe"), Path.of(command)) }.getOrDefault(false)
 
 internal suspend fun copyVerifiedUpdate(
     input: InputStream,

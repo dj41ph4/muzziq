@@ -41,6 +41,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.FocusOutlineProvider
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 import com.metrolist.shared.ui.theme.DefaultThemeColor
+import com.metrolist.shared.ui.theme.LocalCinematicAppearance
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
@@ -75,6 +76,7 @@ fun MetrolistTheme(
     val paletteStyle = Settings.shared.themePaletteStyle
 
     val useSystemDynamicColor = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val themeSeed = if (themeColor == DefaultThemeColor) Color(0xFF7458E8) else themeColor
 
     val contrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) rememberSystemContrast(context) else 0f
 
@@ -95,7 +97,7 @@ fun MetrolistTheme(
             }
         } else {
             val generateScheme = {
-                themeColorScheme(themeColor, darkTheme, paletteStyle, contrast.toDouble())
+                themeColorScheme(themeSeed, darkTheme, paletteStyle, contrast.toDouble())
             }
             key(darkTheme, contrast) {
                 val initial = remember { (themeColor to paletteStyle) to generateScheme() }
@@ -116,22 +118,34 @@ fun MetrolistTheme(
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme, themeColor, useSystemDynamicColor) {
+        remember(baseColorScheme, pureBlack, darkTheme, themeColor, useSystemDynamicColor, contrast) {
             if (darkTheme && pureBlack) {
                 baseColorScheme.pureBlack()
-            } else if (darkTheme && themeColor == DefaultThemeColor && !useSystemDynamicColor) {
+            } else if (darkTheme && themeColor == DefaultThemeColor && !useSystemDynamicColor && contrast == 0f) {
                 baseColorScheme.copy(
-                    primary = Color(0xFF1ED760),
-                    onPrimary = Color(0xFF00210A),
-                    secondary = Color(0xFF17B850),
-                    background = Color(0xFF0A0A0C),
-                    onBackground = Color(0xFFF5F7F5),
-                    surface = Color(0xFF0A0A0C),
-                    onSurface = Color(0xFFF5F7F5),
-                    surfaceVariant = Color(0xFF0F0F12),
-                    onSurfaceVariant = Color(0xFF9AA09A),
-                    surfaceContainer = Color(0xFF141417),
-                    surfaceContainerLow = Color(0xFF0F0F12),
+                    primary = Color(0xFFE4D9FF),
+                    onPrimary = Color(0xFF211830),
+                    primaryContainer = Color(0xFF382A61),
+                    onPrimaryContainer = Color(0xFFE4D9FF),
+                    secondary = Color(0xFFC4B6FF),
+                    onSecondary = Color(0xFF211830),
+                    secondaryContainer = Color(0xFF302549),
+                    onSecondaryContainer = Color(0xFFE4D9FF),
+                    tertiary = Color(0xFFA77BFF),
+                    background = Color(0xFF0B0C10),
+                    onBackground = Color(0xFFF5F2EB),
+                    surface = Color(0xFF0B0C10),
+                    onSurface = Color(0xFFF5F2EB),
+                    surfaceVariant = Color(0xFF1B1E27),
+                    onSurfaceVariant = Color(0xFFAAA7BD),
+                    surfaceContainerLowest = Color(0xFF0A0C15),
+                    surfaceContainerLow = Color(0xFF101116),
+                    surfaceContainer = Color(0xFF13151B),
+                    surfaceContainerHigh = Color(0xFF1B1E27),
+                    surfaceContainerHighest = Color(0xFF242737),
+                    surfaceTint = Color(0xFFA77BFF),
+                    outline = Color(0xFF837B98),
+                    outlineVariant = Color(0xFF343147),
                 )
             } else {
                 baseColorScheme
@@ -152,7 +166,7 @@ fun MetrolistTheme(
         shapes = MetrolistShapes,
         motionScheme = motionScheme,
     ) {
-        CompositionLocalProvider(LocalIsTv provides isTv) {
+        CompositionLocalProvider(LocalIsTv provides isTv, LocalCinematicAppearance provides !isTv) {
             MetrolistHapticsProvider {
                 FocusOutlineProvider(enabled = isTv, content = content)
             }

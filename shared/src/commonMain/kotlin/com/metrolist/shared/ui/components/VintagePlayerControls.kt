@@ -53,6 +53,7 @@ import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalCinematicAppearance
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -95,6 +96,14 @@ fun VintagePlayerControls(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale = remember { Animatable(1f) }
+    val colors = MaterialTheme.colorScheme
+    val cinematic = LocalCinematicAppearance.current
+    val playIconColor = if (cinematic) colors.onPrimary else sideButtonColor
+    val sideButtonColors =
+        IconButtonDefaults.iconButtonColors(
+            containerColor = if (cinematic) sideButtonColor.copy(alpha = 0.1f) else Color.Transparent,
+            contentColor = sideButtonColor,
+        )
 
     LaunchedEffect(isPressed) {
         if (!isPressed) {
@@ -164,7 +173,7 @@ fun VintagePlayerControls(
             IconButton(
                 onClick = { onSkipPrevious?.invoke() },
                 enabled = enabled && onSkipPrevious != null,
-                colors = IconButtonDefaults.iconButtonColors(contentColor = sideButtonColor),
+                colors = sideButtonColors,
                 modifier = primaryButtonModifier.size(buttonSize).tvFocusHighlight(CircleShape),
                 shapes = IconButtonDefaults.shapes(),
             ) {
@@ -190,6 +199,11 @@ fun VintagePlayerControls(
                         ),
                 enabled = enabled,
                 interactionSource = interactionSource,
+                colors =
+                    IconButtonDefaults.iconButtonColors(
+                        containerColor = if (cinematic) colors.primary else Color.Transparent,
+                        contentColor = playIconColor,
+                    ),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 if (isLoading && showLoadingIndicator) {
@@ -200,14 +214,14 @@ fun VintagePlayerControls(
                                 .size(
                                     (playIconSize * 0.6f).coerceIn(20.dp, 40.dp),
                                 ).semantics { contentDescription = loadingText },
-                        color = sideButtonColor,
+                        color = playIconColor,
                     )
                 } else {
                     Icon(
                         imageVector = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
                         contentDescription = if (isPlaying) text.pause else text.play,
                         modifier = Modifier.size((playIconSize + 8.dp).coerceAtMost(playButtonSize)),
-                        tint = sideButtonColor,
+                        tint = playIconColor,
                     )
                 }
             }
@@ -215,7 +229,7 @@ fun VintagePlayerControls(
             IconButton(
                 onClick = { onSkipNext?.invoke() },
                 enabled = enabled && onSkipNext != null,
-                colors = IconButtonDefaults.iconButtonColors(contentColor = sideButtonColor),
+                colors = sideButtonColors,
                 modifier = primaryButtonModifier.size(buttonSize).tvFocusHighlight(CircleShape),
                 shapes = IconButtonDefaults.shapes(),
             ) {

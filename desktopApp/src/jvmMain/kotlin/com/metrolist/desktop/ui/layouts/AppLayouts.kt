@@ -50,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.WideNavigationRailDefaults
@@ -133,7 +134,7 @@ private var selectedNavId by
     mutableStateOf(
         if (defaultOpenTabRoot(Settings.shared.desktopDefaultOpenTab()) == "LIBRARY") NavigationId.LIBRARY else NavigationId.HOME,
     )
-private var isSidebarExpanded by mutableStateOf(false)
+private var isSidebarExpanded by mutableStateOf(true)
 
 private fun currentSelectedNavIndex(
     visibleItems: List<NavItem>,
@@ -275,6 +276,8 @@ private fun DesktopNavigationScaffold(
                             modifier = Modifier.size(24.dp),
                         )
                     }
+
+                    Text("MuzziQ", style = MaterialTheme.typography.titleMedium, color = colorScheme.onSurface)
 
                     IconButton(
                         onClick = { LibraryState.isEditingSidebar = !LibraryState.isEditingSidebar },

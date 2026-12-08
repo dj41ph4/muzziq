@@ -229,6 +229,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalCinematicAppearance
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -820,6 +821,7 @@ fun PlayerScreen(
         }
 
     val palette = MaterialTheme.colorScheme
+    val cinematic = LocalCinematicAppearance.current
 
     val gradientColorStops =
         remember(gradientColors, palette, playerBackground) {
@@ -837,7 +839,7 @@ fun PlayerScreen(
             }
         }
 
-    val albumArtShape = RoundedCornerShape(PlayerArtworkCornerRadius)
+    val albumArtShape = RoundedCornerShape(if (cinematic) 24.dp else PlayerArtworkCornerRadius)
     val smallAlbumArtShape = if (isTv) albumArtShape else ComponentShapes.SmallThumbnailShape
     val albumArtBoundsTransform =
         remember(allowArtworkExpansion) {
@@ -1197,6 +1199,19 @@ fun PlayerScreen(
                                             )
                                         }
                                     }
+                                }
+                                if (cinematic && playerBackground != PlayerBackgroundStyle.SOLID &&
+                                    !showVideoSurface && !isCanvasBackdropVisible
+                                ) {
+                                    Box(
+                                        Modifier.fillMaxSize().background(
+                                            Brush.verticalGradient(
+                                                0.48f to Color.Transparent,
+                                                0.76f to Color.Black.copy(alpha = 0.25f),
+                                                1f to Color.Black.copy(alpha = 0.7f),
+                                            ),
+                                        ),
+                                    )
                                 }
                             }
                         }

@@ -1,6 +1,14 @@
-# MuzziQ Android
+# MuzziQ
 
-Application musicale personnelle en français avec recherche, lecteur, playlists, paroles et écoute hors ligne. Les [versions Android signées sont publiées sur GitHub](https://github.com/dj41ph4/muzziq/releases).
+Application musicale personnelle en français pour Android et Windows. La recherche, le lecteur, les playlists, les paroles et l’écoute hors ligne sont intégrés à l’application.
+
+## Télécharger
+
+Chaque [version MuzziQ](https://github.com/dj41ph4/muzziq/releases) regroupe l’installateur Windows x64, le ZIP portable et l’APK Android signé dans un seul tag. L’installation Windows ouvre les futures mises à jour depuis les réglages de l’application.
+
+## Construire pour Windows
+
+Installez un JDK 25, le SDK .NET indiqué dans `metro-wv2-helper/global.json` et Inno Setup 6. Le workflow `.github/workflows/muzziq-release.yml` compile, teste et assemble les paquets Windows et Android à partir du même tag.
 
 ## Construire la version de test
 

@@ -73,6 +73,7 @@ import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.component.tabContentTopPadding
 import com.metrolist.android.ui.components.ErrorBox
+import com.metrolist.android.ui.components.MuzziqHomeFeature
 import com.metrolist.android.ui.components.handleItemClick
 import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.viewmodels.HomeViewModel
@@ -205,6 +206,19 @@ fun HomeScreen(
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val featuredSongs =
+        remember(uiState, isOffline, isTv, isLandscape) {
+            if (isOffline || isTv || isLandscape || uiState.selectedChip != null) {
+                emptyList()
+            } else {
+                uiState
+                    .loadedHomeSongs()
+                    .asSequence()
+                    .filterNot { it.isUnavailable || it.thumbnail.isNullOrBlank() }
+                    .take(4)
+                    .toList()
+            }
+        }
     val enablePullToRefresh = !isTv
     val topPadding = tabContentTopPadding()
 
@@ -346,6 +360,15 @@ fun HomeScreen(
                                 label = { it.title },
                                 modifier = Modifier.padding(top = 1.dp),
                             )
+                        }
+                        if (featuredSongs.isNotEmpty() && playerConnection != null) {
+                            item(key = "featured_song") {
+                                MuzziqHomeFeature(
+                                    songs = featuredSongs,
+                                    onPlay = { playSong(it, playerConnection, scope) },
+                                    modifier = Modifier.padding(vertical = 10.dp),
+                                )
+                            }
                         }
                     }
                 }

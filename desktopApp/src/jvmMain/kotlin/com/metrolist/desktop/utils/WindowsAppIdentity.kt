@@ -6,11 +6,10 @@ import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.COM.COMUtils
 import com.sun.jna.platform.win32.Shell32
 import com.sun.jna.platform.win32.WinReg
-import dev.nucleusframework.core.runtime.NucleusApp
 import java.io.File
 
 internal object WindowsAppIdentity {
-    internal val appId: String get() = NucleusApp.aumid
+    internal val appId: String get() = "MuzziQ.Desktop"
 
     fun setProcessIdentity() {
         if (!OsUtil.isWindows) return
@@ -44,7 +43,7 @@ internal fun resolveWindowsIdentityIcon(resources: File): File? =
 internal fun registerWindowsUriHandler(
     launcher: File?,
     displayName: String,
-    scheme: String = "metrolist",
+    scheme: String = "muzziq",
     writeString: (key: String, name: String, value: String) -> Unit,
 ): Boolean {
     if (launcher == null || !launcher.isAbsolute || !launcher.isFile || !launcher.extension.equals("exe", ignoreCase = true) ||

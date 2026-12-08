@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
@@ -20,6 +21,8 @@ import com.metrolist.desktop.utils.DesktopFontManager
 import com.metrolist.desktop.utils.MatugenColors
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.theme.DefaultThemeColor
+import com.metrolist.shared.ui.theme.LocalCinematicAppearance
 import com.metrolist.shared.ui.theme.MetrolistTypography
 import com.metrolist.shared.ui.theme.currentAppLocaleList
 import kotlinx.coroutines.Dispatchers
@@ -84,19 +87,44 @@ fun MetrolistTheme(
 ) {
     val isDark = Settings.shared.getCurrentThemeIsDark()
     val matugen = MatugenColors.palette
+    val useMuzziqPalette = seedColor == DefaultThemeColor && matugen == null
 
     SharedMetrolistTheme(
-        seedColor = seedColor,
+        seedColor = if (useMuzziqPalette) Color(0xFF7458E8) else seedColor,
         darkTheme = isDark,
         pureBlack = pureBlack,
         colorScheme = matugen?.let { if (isDark) it.dark else it.light },
     ) {
+        val colors = MaterialTheme.colorScheme
+        val palette =
+            if (isDark && useMuzziqPalette && !pureBlack) {
+                colors.copy(
+                    primary = Color(0xFFE4D9FF),
+                    onPrimary = Color(0xFF211830),
+                    primaryContainer = Color(0xFF382A61),
+                    onPrimaryContainer = Color(0xFFE4D9FF),
+                    secondary = Color(0xFFC4B6FF),
+                    secondaryContainer = Color(0xFF302549),
+                    onSecondaryContainer = Color(0xFFE4D9FF),
+                    background = Color(0xFF0B0C10),
+                    surface = Color(0xFF0B0C10),
+                    onSurface = Color(0xFFF5F2EB),
+                    onSurfaceVariant = Color(0xFFAAA7BD),
+                    surfaceContainerLow = Color(0xFF101116),
+                    surfaceContainer = Color(0xFF13151B),
+                    surfaceContainerHigh = Color(0xFF1B1E27),
+                    outlineVariant = Color(0xFF343147),
+                )
+            } else {
+                colors
+            }
         MaterialExpressiveTheme(
-            colorScheme = MaterialTheme.colorScheme,
+            colorScheme = palette,
             shapes = MaterialTheme.shapes,
             typography = AppTypography(),
             motionScheme = MotionScheme.expressive(),
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(LocalCinematicAppearance provides true, content = content)
+        }
     }
 }

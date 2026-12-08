@@ -8,10 +8,12 @@
 package com.metrolist.android.ui.components
 
 import android.widget.Toast
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -743,8 +745,8 @@ internal fun MiniPlayerCard(
         elevation = 8.dp,
         color = backgroundColor,
         border =
-            if (isModern) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            if (!useDesktopLayout && !isTv) {
+                BorderStroke(1.dp, contentColor.copy(alpha = if (isModern) 0.18f else 0.12f))
             } else {
                 null
             },
@@ -1244,26 +1246,30 @@ private fun VintageMiniPlayerContent(
                     color = contentColor,
                 )
             } else {
-                Icon(
-                    imageVector =
+                val icon =
+                    when {
+                        isListenTogetherGuest && isMuted -> MetrolistIcons.AutoMirrored.Filled.VolumeUp
+                        isListenTogetherGuest -> MetrolistIcons.AutoMirrored.Filled.VolumeOff
+                        isPlaying -> MetrolistIcons.Rounded.Pause
+                        else -> MetrolistIcons.Rounded.PlayArrow
+                    }
+                val label =
+                    stringResource(
                         when {
-                            isListenTogetherGuest && isMuted -> MetrolistIcons.AutoMirrored.Filled.VolumeUp
-                            isListenTogetherGuest -> MetrolistIcons.AutoMirrored.Filled.VolumeOff
-                            isPlaying -> MetrolistIcons.Rounded.Pause
-                            else -> MetrolistIcons.Rounded.PlayArrow
+                            isListenTogetherGuest && isMuted -> Res.string.unmute
+                            isListenTogetherGuest -> Res.string.mute
+                            isPlaying -> Res.string.pause
+                            else -> Res.string.play
                         },
-                    contentDescription =
-                        stringResource(
-                            when {
-                                isListenTogetherGuest && isMuted -> Res.string.unmute
-                                isListenTogetherGuest -> Res.string.mute
-                                isPlaying -> Res.string.pause
-                                else -> Res.string.play
-                            },
-                        ),
-                    modifier = Modifier.size(28.dp),
-                    tint = contentColor,
-                )
+                    )
+                Crossfade(
+                    targetState = icon,
+                    modifier = Modifier.size(28.dp).semantics { contentDescription = label },
+                    animationSpec = tween(120),
+                    label = "miniPlayerPlaybackIcon",
+                ) { playbackIcon ->
+                    Icon(playbackIcon, contentDescription = null, modifier = Modifier.fillMaxSize(), tint = contentColor)
+                }
             }
         }
 

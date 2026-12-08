@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +59,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -82,6 +84,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalCinematicAppearance
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.viewmodels.SearchViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -245,6 +248,23 @@ fun SearchBar(
     val keyboardController = LocalSoftwareKeyboardController.current
     var isFocused by remember { mutableStateOf(false) }
     var tvKeyboardRequested by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val cinematic = LocalCinematicAppearance.current
+    val cinematicShape = RoundedCornerShape(23.dp)
+    val cinematicBorder =
+        if (cinematic) {
+            BorderStroke(
+                1.dp,
+                Brush.horizontalGradient(
+                    listOf(
+                        colors.tertiary.copy(alpha = if (isFocused) 0.85f else 0.4f),
+                        colors.secondary.copy(alpha = if (isFocused) 0.65f else 0.2f),
+                    ),
+                ),
+            )
+        } else {
+            null
+        }
     val submitSearch: (String) -> Unit = {
         onSearch(it)
         keyboardController?.hide()
@@ -274,10 +294,10 @@ fun SearchBar(
         if (!isWide && !isTv) {
             val searchBarColors =
                 SearchBarDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = if (cinematic) colors.surfaceContainer else colors.surfaceContainerHigh,
                 )
             Surface(
-                shape = SearchBarDefaults.inputFieldShape,
+                shape = if (cinematic) cinematicShape else SearchBarDefaults.inputFieldShape,
                 content = {
                     SearchBarDefaults.InputField(
                         textFieldState = textFieldState,
@@ -286,7 +306,8 @@ fun SearchBar(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .focusRequester(focusRequester),
+                                .focusRequester(focusRequester)
+                                .onFocusChanged { isFocused = it.isFocused },
                         placeholder = { Text(text = placeholder, maxLines = 1, overflow = TextOverflow.Clip) },
                         leadingIcon = {
                             if (isQuerySubmitted) {
@@ -329,6 +350,7 @@ fun SearchBar(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 color = searchBarColors.containerColor,
+                border = cinematicBorder,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
             )
@@ -337,12 +359,14 @@ fun SearchBar(
             val iconSize = 18.dp
             val fontSize = 14.sp
 
+            val wideShape = if (cinematic) cinematicShape else CircleShape
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .height(barHeight)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                        .background(if (cinematic) colors.surfaceContainer else colors.surfaceContainerHigh, wideShape)
+                        .then(if (cinematicBorder == null) Modifier else Modifier.border(cinematicBorder, wideShape)),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(

@@ -91,6 +91,9 @@ object DesktopUrlHandler {
                 .trim()
         if (trimmed.isEmpty()) return null
 
+        if (trimmed.startsWith("muzziq://", ignoreCase = true)) {
+            return normalizeUrl("metrolist://" + trimmed.substring("muzziq://".length))
+        }
         if (trimmed.startsWith("metrolist://", ignoreCase = true)) {
             val afterScheme = trimmed.substring("metrolist://".length)
             if (afterScheme.startsWith("open?url=", ignoreCase = true)) {
